@@ -256,8 +256,12 @@ footer .strip[style*="span 2"] .fl:hover{color:#DCE4FF!important}
 </div>
 <figure style="flex: 2 1 560px; margin: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 40px">
 <span aria-hidden="true" style="font-size: 160px; line-height: 0.6; color: #2F5BFF; font-weight: 600; height: 72px">“</span>
-<blockquote style="margin: 0; font-size: clamp(30px, 3.4vw, 46px); line-height: 1.15; letter-spacing: -0.03em; font-weight: 500; min-height: 170px; animation: fu .6s both">{{review.text}}</blockquote>
-<figcaption style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #4A4A45">— {{review.name}}, {{review.event}} · ★★★★★</figcaption>
+<sc-for list="{{reviews}}" as="rv" hint-placeholder-count="3">
+<sc-if value="{{rv.on}}">
+<blockquote style="margin: 0; font-size: clamp(30px, 3.4vw, 46px); line-height: 1.15; letter-spacing: -0.03em; font-weight: 500; min-height: 170px; animation: fu .55s cubic-bezier(.2,.7,.2,1) both">{{rv.text}}</blockquote>
+<figcaption style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #4A4A45; animation: fu .55s cubic-bezier(.2,.7,.2,1) both">— {{rv.name}}, {{rv.event}} · ★★★★★</figcaption>
+</sc-if>
+</sc-for>
 </figure>
 </div>
 </section>
@@ -362,6 +366,7 @@ class Component extends DCLogic {
     this._heroActive = false;
     this._raf = 0;
     this._pillTimer = 0;
+    this._reviewTimer = 0;
     this._onScrollOrResize = () => {
       if (this._raf) return;
       this._raf = window.requestAnimationFrame(() => {
@@ -385,6 +390,13 @@ class Component extends DCLogic {
     this._pillTimer = window.setInterval(() => {
       this.setState(prev => ({ pillPrev: prev.pillStep, pillStep: (prev.pillStep + 1) % 7 }));
     }, 3000);
+    this._startReviewTimer();
+  }
+  _startReviewTimer() {
+    if (this._reviewTimer) window.clearInterval(this._reviewTimer);
+    this._reviewTimer = window.setInterval(() => {
+      this.setState(prev => ({ r: (prev.r + 1) % 3 }));
+    }, 3000);
   }
   componentWillUnmount() {
     window.removeEventListener('scroll', this._onScrollOrResize);
@@ -396,6 +408,10 @@ class Component extends DCLogic {
     if (this._pillTimer) {
       window.clearInterval(this._pillTimer);
       this._pillTimer = 0;
+    }
+    if (this._reviewTimer) {
+      window.clearInterval(this._reviewTimer);
+      this._reviewTimer = 0;
     }
   }
   _syncHeroVideo() {
@@ -447,7 +463,7 @@ class Component extends DCLogic {
     ];
     const r = this.state.r;
     const base = 'display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 18px 4px; border: 0; border-bottom: 1px solid #E2E2DC; background: transparent; text-align: left; cursor: pointer; font: 500 20px \'Inter Tight\', sans-serif; letter-spacing: -0.02em; transition: color .25s, padding .3s; ';
-    const reviews = data.map((d, i) => ({ ...d, on: i === r, pick: () => this.setState({ r: i }),
+    const reviews = data.map((d, i) => ({ ...d, on: i === r, pick: () => { this.setState({ r: i }); this._startReviewTimer(); },
       style: base + (i === r ? 'color: #111111; padding-left: 14px; box-shadow: inset 3px 0 0 #2F5BFF' : 'color: #8A8A84') }));
     const gd = [
       { name: 'LED Wall', tag: '01 / LED WALL', desc: '16ft by 9ft LED wall with a 2.6mm pixel pitch for great 4K resolution, driven by NovaPro 4K.', chips: ['16 × 9 FT', '2.6MM PIXEL', '4K', 'NOVAPRO 4K'] },
